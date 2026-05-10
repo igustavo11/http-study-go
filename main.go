@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
+	"os"
 	"strconv"
 	"time"
 
@@ -21,13 +23,13 @@ type Response struct {
 func sendJSON(w http.ResponseWriter, resp Response, status int) {
 	data, err := json.Marshal(resp)
 	if err != nil {
-		fmt.Println("error mashal json ", err)
+		slog.Error("error mashaal", "error", err)
 		sendJSON(w, Response{Error: "something went wrong"}, http.StatusInternalServerError)
 		return
 	}
 	w.WriteHeader(status)
 	if _, err := w.Write(data); err != nil {
-		fmt.Println("error write json ", err)
+		slog.Error("error write json", "error", err)
 		return
 	}
 }
@@ -40,6 +42,10 @@ type User struct {
 }
 
 func main() {
+	l := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+
+	slog.SetDefault(l)
+	slog.Info("start server")
 	r := chi.NewMux()
 
 	r.Use(middleware.Recoverer)
@@ -125,7 +131,7 @@ func handlePostUser(db map[int64]User) http.HandlerFunc {
 				sendJSON(w, Response{Error: "request too large"}, http.StatusRequestEntityTooLarge)
 				return
 			}
-			fmt.Println(err)
+			slog.Error("error read body", "error", err)
 			sendJSON(w, Response{Error: "deu ruim"}, http.StatusInternalServerError)
 			return
 		}
